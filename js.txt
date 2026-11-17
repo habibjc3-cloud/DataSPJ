@@ -240,7 +240,7 @@ function handleFormSubmit(event) {
           loadRanking();
 
           // 2. Saat sukses, GANTI GIF jadi okee.gif, munculkan tulisan "SELESAI!" & tombol X
-          imgGif.src = "image/okee.gif";
+          imgGif.src = "image/kambing.gif";
           textStatus.style.display = "block";
           closeBtn.style.display = "block";
         } else {

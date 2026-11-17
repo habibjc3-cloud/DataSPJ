@@ -1,4 +1,4 @@
-// Trigger Otomatis: Dijalankan setiap kali ada perubahan manual di Spreadsheet (hapus baris/edit)
+// Trigger Otomatis: Dijalankan setiap kali ada perubahan manual di Spreadsheet
 function onEdit(e) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -12,7 +12,7 @@ function onEdit(e) {
   }
 }
 
-// Fungsi Utama Penyusun Ulang Data, Nomor Urut, Sisa Dana, dan Tinggi Lampiran Foto
+// Fungsi Utama Penyusun Ulang Data, Nomor Urut, Sisa Dana, Border Tabel, dan Lampiran Foto
 function rapikanDanSusunLampiran(ss, sheetData) {
   var startRow = 8;
   var lastRow = sheetData.getLastRow();
@@ -31,87 +31,116 @@ function rapikanDanSusunLampiran(ss, sheetData) {
   var numRows = updatedLastRow - startRow + 1;
   
   if (numRows > 0) {
-    // 2. Rapikan Nomor Urut & Formula Total Harga
+    // 2. Rapikan Nomor Urut, Formula Total Harga & Border Sel Seluruh Tabel Data Transaksi (Kolom A-K)
+    var noValues = [];
+    var formulaValues = [];
     for (var i = 0; i < numRows; i++) {
+      noValues.push([i + 1]);
       var currentRow = startRow + i;
-      sheetData.getRange(currentRow, 1).setValue(i + 1);
-      sheetData.getRange(currentRow, 10).setFormula("=G" + currentRow + "*I" + currentRow);
+      formulaValues.push(["=G" + currentRow + "*I" + currentRow]);
     }
+    sheetData.getRange(startRow, 1, numRows, 1).setValues(noValues);
+    sheetData.getRange(startRow, 10, numRows, 1).setFormulas(formulaValues);
 
-    // 3. Tulis Baris Summary di Paling Bawah
+    var dataRange = sheetData.getRange(startRow, 1, numRows, 11);
+    dataRange.setBorder(true, true, true, true, true, true);
+    dataRange.setVerticalAlignment("middle");
+
+    // 3. Tulis Baris Summary di Paling Bawah (Satu kesatuan blok A-K)
     var endDataRow = startRow + numRows - 1;
     var rowPemasukan = endDataRow + 1;
     var rowPengeluaran = endDataRow + 2;
     var rowSisaDana = endDataRow + 3;
 
-    sheetData.getRange(rowPemasukan, 9).setValue("TOTAL PEMASUKAN").setFontWeight("bold");
-    sheetData.getRange(rowPemasukan, 10).setFormula('=SUMIF(F' + startRow + ':F' + endDataRow + '; "PEMASUKAN"; J' + startRow + ':J' + endDataRow + ')').setFontWeight("bold");
+    var summaryAreaFull = sheetData.getRange(rowPemasukan, 1, 3, 11);
+    summaryAreaFull.clearFormat();
 
-    sheetData.getRange(rowPengeluaran, 9).setValue("TOTAL PENGELUARAN").setFontWeight("bold");
-    sheetData.getRange(rowPengeluaran, 10).setFormula('=SUMIF(F' + startRow + ':F' + endDataRow + '; "PENGELUARAN"; J' + startRow + ':J' + endDataRow + ')').setFontWeight("bold");
+    var summaryData = [
+      ["", "", "", "", "", "", "", "", "TOTAL PEMASUKAN", '=SUMIF(F' + startRow + ':F' + endDataRow + '; "PEMASUKAN"; J' + startRow + ':J' + endDataRow + ')', ""],
+      ["", "", "", "", "", "", "", "", "TOTAL PENGELUARAN", '=SUMIF(F' + startRow + ':F' + endDataRow + '; "PENGELUARAN"; J' + startRow + ':J' + endDataRow + ')', ""],
+      ["", "", "", "", "", "", "", "", "SISA DANA", '=J' + rowPemasukan + '-J' + rowPengeluaran, ""]
+    ];
 
-    sheetData.getRange(rowSisaDana, 9).setValue("SISA DANA").setFontWeight("bold");
-    sheetData.getRange(rowSisaDana, 10).setFormula('=J' + rowPemasukan + '-J' + rowPengeluaran).setFontWeight("bold");
+    sheetData.getRange(rowPemasukan, 1, 3, 11).setValues(summaryData);
+    
+    sheetData.getRange(rowPemasukan, 9, 3, 1).setFontWeight("bold");
+    sheetData.getRange(rowPemasukan, 10, 3, 1).setFontWeight("bold").setNumberFormat('"Rp"#,##0');
 
-    sheetData.getRange(rowPemasukan, 10, 3, 1).setNumberFormat('"Rp"#,##0');
+    // Border luar rapi dari A sampai K, garis horizontal antar baris total aktif
+    var summaryOuterBox = sheetData.getRange(rowPemasukan, 1, 3, 11);
+    summaryOuterBox.setBorder(true, true, true, true, false, true);
+    summaryOuterBox.setVerticalAlignment("middle");
   }
 
-  // 4. SUSUN ULANG TAB 'Lampiran w3' & OTOMATIS ATUR TINGGI BARIS FOTO
+  // 4. SUSUN ULANG TAB LAMPIRAN (RATA TENGAH HORISONTAL & VERTIKAL)
   var sheetName = sheetData.getName();
   var lampiranName = sheetName.replace("SPJ", "Lampiran");
   if (sheetName === "SPJ w3") lampiranName = "Lampiran w3";
   
   var sheetLampiran = ss.getSheetByName(lampiranName);
   if (sheetLampiran) {
-    var lampiranLastRow = sheetLampiran.getLastRow();
-    if (lampiranLastRow >= 1) {
-      sheetLampiran.getRange(1, 1, lampiranLastRow, 5).clearContent();
+    var maxRows = sheetLampiran.getMaxRows();
+    if (maxRows > 0) {
+      sheetLampiran.getRange(1, 1, maxRows, 5).clearContent();
+      sheetLampiran.getRange(1, 1, maxRows, 5).clearFormat();
     }
 
     if (numRows > 0) {
+      var imageUrls = sheetData.getRange(startRow, 12, numRows, 1).getValues();
+
       for (var j = 0; j < numRows; j++) {
         var noUrut = j + 1;
-        var rowInSheet = startRow + j;
-        var imgUrlInRow = sheetData.getRange(rowInSheet, 12).getValue();
+        var imgUrlInRow = imageUrls[j][0];
 
         var colIndex = ((noUrut - 1) % 5) + 1;
         var rowIndex = (Math.floor((noUrut - 1) / 5) * 2) + 2;
 
-        // Otomatis besarkan tinggi baris foto jadi ... pixel
         sheetLampiran.setRowHeight(rowIndex, 395);
 
-        sheetLampiran.getRange(rowIndex - 1, colIndex).setValue(noUrut).setHorizontalAlignment("center").setFontWeight("bold");
+        var cellNo = sheetLampiran.getRange(rowIndex - 1, colIndex);
+        cellNo.setValue(noUrut).setHorizontalAlignment("center").setVerticalAlignment("middle").setFontWeight("bold");
+
+        var cellImg = sheetLampiran.getRange(rowIndex, colIndex);
+        cellImg.setHorizontalAlignment("center").setVerticalAlignment("middle");
         if (imgUrlInRow) {
-          sheetLampiran.getRange(rowIndex, colIndex).setFormula('=IMAGE("' + imgUrlInRow + '"; 1)');
+          cellImg.setFormula('=IMAGE("' + imgUrlInRow + '"; 1)');
         }
+
         sheetLampiran.getRange(rowIndex - 1, colIndex, 2, 1).setBorder(true, true, true, true, true, true);
       }
     }
   }
 }
 
-// Fungsi doGet (Handle Leaderboard & Download Excel Tanpa Izin OAuth)
+// Fungsi doGet (Handle Leaderboard & Download Merged PDF Seluruh Sheet SPJ & Lampiran)
 function doGet(e) {
   try {
     var action = e.parameter.action;
     var projectParam = e.parameter.project || "JC 3";
     var spreadsheetId = "1KbUbnh_arBjCjeZ11EqIhDONZQ946vy5otk3XVilLDg";
+    var ss = SpreadsheetApp.openById(spreadsheetId);
     
-    // Jika permintaannya adalah Download Excel
-    if (action === "downloadExcel") {
-      var exportUrl = "https://docs.google.com/spreadsheets/d/" + spreadsheetId + "/export?exportFormat=xlsx&format=xlsx";
+    if (action === "downloadPdf") {
+      // Menggunakan scale=4 agar pas di halaman landscape tanpa kepotong aneh di tengah baris total
+      var exportUrl = "https://docs.google.com/spreadsheets/d/" + spreadsheetId + "/export?" +
+        "exportFormat=pdf&" +
+        "format=pdf&" +
+        "size=7&" +          // A4
+        "portrait=false&" +    // Landscape
+        "scale=4&" +          // Skala presisi agar muat rapi
+        "printtitle=false&" +
+        "sheetnames=false&" +
+        "gridlines=true";    
       
       return HtmlService.createHtmlOutput(
         "<script>" +
         "window.location.href = '" + exportUrl + "';" +
         "setTimeout(function(){ window.close(); }, 3000);" +
         "</script>" +
-        "<p style='font-family:sans-serif; text-align:center; margin-top:50px;'>File Excel sedang didownload, halaman ini akan segera tertutup...</p>"
+        "<p style='font-family:sans-serif; text-align:center; margin-top:50px;'>File Laporan Lengkap (SPJ + Lampiran) sedang didownload...</p>"
       );
     }
 
-    // Default: Ambil Data Leaderboard
-    var ss = SpreadsheetApp.openById(spreadsheetId);
     var targetSheetName = (projectParam === "JC 4") ? "SPJ JC 4" : "SPJ w3";
     var sheetData = ss.getSheetByName(targetSheetName);
     if (!sheetData) sheetData = ss.getSheets()[0];
@@ -177,7 +206,6 @@ function doPost(e) {
     var startRow = 8;
     var lastRow = sheetData.getLastRow();
 
-    // Hapus ringkasan lama
     if (lastRow >= startRow) {
       for (var r = lastRow; r >= startRow; r--) {
         var valI = sheetData.getRange(r, 9).getValue().toString().toUpperCase();
@@ -206,7 +234,6 @@ function doPost(e) {
     sheetData.getRange(targetRow, 11).setValue(data.pic);
     sheetData.getRange(targetRow, 12).setValue(imageUrl);
 
-    // Auto Sort Tanggal
     var updatedLastRow = sheetData.getLastRow();
     var numRows = updatedLastRow - startRow + 1;
     if (numRows > 0) {
@@ -214,7 +241,6 @@ function doPost(e) {
       fullRange.sort({column: 2, ascending: true});
     }
 
-    // Panggil perapihan & penyusunan lampiran
     rapikanDanSusunLampiran(ss, sheetData);
 
     return ContentService.createTextOutput(JSON.stringify({ result: "success", message: "Data & Lampiran Berhasil Disusun!" })).setMimeType(ContentService.MimeType.JSON);
