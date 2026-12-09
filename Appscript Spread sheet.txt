@@ -1,258 +1,322 @@
-// Trigger Otomatis: Dijalankan setiap kali ada perubahan manual di Spreadsheet
-function onEdit(e) {
-  try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetData = ss.getActiveSheet();
-    
-    if (sheetData.getName() === "SPJ w3" || sheetData.getName().indexOf("JC") !== -1) {
-      rapikanDanSusunLampiran(ss, sheetData);
-    }
-  } catch (err) {
-    console.error("Error onEdit: " + err.toString());
+const WEB_APP_URL =
+  "https://script.google.com/macros/s/AKfycbzc37xjEXFoWqJ4nM5hiUt5Rv4KJSFI__WPvHC00NPWlFusnyd3ipD-hkwy7cP3K1HV/exec";
+
+// Daftar nama berdasarkan Project
+const projectNames = {
+  "JC 3": ["Habib", "Raditya", "Nur Abdi", "Gita", "Fahrul"],
+  "JC 4": ["Fakhri", "Roni"],
+};
+
+let selectedProjectValue = "";
+
+function toggleProjectDropdown() {
+  const menu = document.getElementById("dropdownMenu");
+  menu.classList.toggle("show");
+}
+
+function selectProject(label) {
+  document.getElementById("selectedOption").innerText = label;
+  document.getElementById("dropdownMenu").classList.remove("show");
+  selectedProjectValue = label;
+
+  // Reset pilihan nama setiap kali project diganti
+  document.getElementById("selectedNama").innerText = "NAMA";
+  document.getElementById("inputNamaValue").value = "";
+
+  // Generate opsi nama sesuai project
+  populateNamaDropdown(label);
+
+  const btnLanjut = document.getElementById("btnLanjut");
+  btnLanjut.classList.add("visible");
+}
+
+function populateNamaDropdown(projectLabel) {
+  const menuNama = document.getElementById("dropdownNamaMenu");
+  menuNama.innerHTML = "";
+
+  const names = projectNames[projectLabel] || [];
+  names.forEach((nama) => {
+    const item = document.createElement("div");
+    item.className = "dropdown-item-modal";
+    item.innerText = nama;
+    item.onclick = function () {
+      selectNama(nama);
+    };
+    menuNama.appendChild(item);
+  });
+}
+
+function toggleNamaDropdown() {
+  if (!selectedProjectValue) {
+    alert("Silakan pilih Project terlebih dahulu di halaman utama!");
+    return;
+  }
+  const menu = document.getElementById("dropdownNamaMenu");
+  menu.classList.toggle("show");
+}
+
+function selectNama(nama) {
+  document.getElementById("selectedNama").innerText = nama;
+  document.getElementById("inputNamaValue").value = nama;
+  document.getElementById("dropdownNamaMenu").classList.remove("show");
+  checkFormStatus();
+}
+
+function toggleKategoriDropdown() {
+  const menu = document.getElementById("dropdownKategoriMenu");
+  menu.classList.toggle("show");
+}
+
+function selectKategori(kategori) {
+  document.getElementById("selectedKategori").innerText = kategori;
+  document.getElementById("inputKategoriValue").value = kategori;
+  document.getElementById("dropdownKategoriMenu").classList.remove("show");
+  checkFormStatus();
+}
+
+function toggleJenisDropdown() {
+  const menu = document.getElementById("dropdownJenisMenu");
+  menu.classList.toggle("show");
+}
+
+function selectJenis(jenis) {
+  document.getElementById("selectedJenis").innerText = jenis;
+  document.getElementById("inputJenisValue").value = jenis;
+  document.getElementById("dropdownJenisMenu").classList.remove("show");
+  checkFormStatus();
+}
+
+function hitungTotal() {
+  const jumlah = parseFloat(document.getElementById("inputJumlah").value) || 0;
+  const hargaSatuan =
+    parseFloat(document.getElementById("inputHargaSatuan").value) || 0;
+  const total = jumlah * hargaSatuan;
+
+  const totalInput = document.getElementById("inputTotalHarga");
+  if (total > 0) {
+    totalInput.value = "Rp " + total.toLocaleString("id-ID");
+  } else {
+    totalInput.value = "";
   }
 }
 
-// Fungsi Helper: Mengubah URL Google Drive apapun menjadi Direct Image Link untuk =IMAGE()
-function formatDirectDriveImage(url) {
-  if (!url) return "";
-  var strUrl = url.toString().trim();
-  var matchId = strUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/) || strUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
-  if (matchId && matchId[1]) {
-    return "https://lh3.googleusercontent.com/d/" + matchId[1];
+function handleFileUpload(input) {
+  const label = document.getElementById("uploadLabel");
+  const text = document.getElementById("uploadText");
+
+  if (input.files && input.files[0]) {
+    const fileName = input.files[0].name;
+    label.classList.remove("btn-red");
+    label.classList.add("btn-green");
+    text.innerText = "✓ TERUNGGAH (" + fileName.substring(0, 10) + "...)";
+  } else {
+    label.classList.remove("btn-green");
+    label.classList.add("btn-red");
+    text.innerText = "UNGGAH BUKTI";
   }
-  return strUrl;
+  checkFormStatus();
 }
 
-// Fungsi Utama Penyusun Ulang Data, Nomor Urut, Reimburse, Border Tabel, dan Lampiran Foto
-function rapikanDanSusunLampiran(ss, sheetData) {
-  var startRow = 8;
-  var lastRow = sheetData.getLastRow();
+function checkFormStatus() {
+  const nama = document.getElementById("inputNamaValue").value;
+  const tanggal = document.getElementById("inputTanggal")
+    ? document.getElementById("inputTanggal").value
+    : "";
+  const deskripsi = document.getElementById("inputDeskripsi").value.trim();
+  const kategori = document.getElementById("inputKategoriValue").value;
+  const jenis = document.getElementById("inputJenisValue").value;
+  const jumlah = document.getElementById("inputJumlah").value;
+  const satuan = document.getElementById("inputSatuan").value.trim();
+  const hargaSatuan = document.getElementById("inputHargaSatuan").value;
+  const file = document.getElementById("fileBukti").files.length;
 
-  if (lastRow >= startRow) {
-    for (var r = lastRow; r >= startRow; r--) {
-      var valJ = sheetData.getRange(r, 10).getValue().toString().toUpperCase();
-      var valK = sheetData.getRange(r, 11).getValue().toString().toUpperCase();
-      if (valJ.indexOf("TOTAL") !== -1 || valJ.indexOf("SISA DANA") !== -1 || valJ.indexOf("REIMBURSE") !== -1 ||
-          valK.indexOf("TOTAL") !== -1 || valK.indexOf("SISA DANA") !== -1 || valK.indexOf("REIMBURSE") !== -1) {
-        sheetData.deleteRow(r);
+  const btnSelesai = document.getElementById("btnSelesai");
+
+  if (
+    nama &&
+    tanggal &&
+    deskripsi &&
+    kategori &&
+    jenis &&
+    jumlah &&
+    satuan &&
+    hargaSatuan &&
+    file > 0
+  ) {
+    btnSelesai.classList.remove("btn-red");
+    btnSelesai.classList.add("btn-green");
+    btnSelesai.disabled = false;
+  } else {
+    btnSelesai.classList.remove("btn-green");
+    btnSelesai.classList.add("btn-red");
+    btnSelesai.disabled = true;
+  }
+}
+
+function loadRanking() {
+  const container = document.querySelector(".ranking-content");
+  if (!container) return;
+
+  container.innerHTML = "<p class='ranking-placeholder'>Memuat ranking...</p>";
+
+  fetch(WEB_APP_URL + "?project=" + encodeURIComponent(selectedProjectValue))
+    .then((res) => res.json())
+    .then((data) => {
+      if (
+        data.result === "success" &&
+        data.ranking &&
+        data.ranking.length > 0
+      ) {
+        let html = "";
+        data.ranking.forEach((item, index) => {
+          let stars = "";
+          if (index === 0) stars = " ⭐⭐⭐";
+          else if (index === 1) stars = " ⭐⭐";
+          else if (index === 2) stars = " ⭐";
+
+          const formattedTotal = "Rp " + item.total.toLocaleString("id-ID");
+
+          html += `
+            <div class="ranking-item">
+              <span class="ranking-name">${item.nama.toUpperCase()} : ${formattedTotal}</span>
+              <span class="ranking-stars">${stars}</span>
+            </div>
+          `;
+        });
+        container.innerHTML = html;
+      } else {
+        container.innerHTML =
+          "<p class='ranking-placeholder'>Belum ada data transaksi.</p>";
       }
-    }
+    })
+    .catch((err) => {
+      console.error(err);
+      container.innerHTML =
+        "<p class='ranking-placeholder'>Gagal memuat ranking.</p>";
+    });
+}
+
+function openModal() {
+  document.getElementById("modalOverlay").classList.add("active");
+  const tglInput = document.getElementById("inputTanggal");
+  if (tglInput && !tglInput.value) {
+    const today = new Date().toISOString().split("T")[0];
+    tglInput.value = today;
   }
+  checkFormStatus();
+  loadRanking();
+}
 
-  var updatedLastRow = sheetData.getLastRow();
-  var numRows = updatedLastRow - startRow + 1;
-  
-  if (numRows > 0) {
-    var noValues = [];
-    var formulaValues = [];
-    for (var i = 0; i < numRows; i++) {
-      noValues.push([i + 1]);
-      var currentRow = startRow + i;
-      formulaValues.push(["=H" + currentRow + "*J" + currentRow]);
-    }
-    sheetData.getRange(startRow, 1, numRows, 1).setValues(noValues);
-    sheetData.getRange(startRow, 11, numRows, 1).setFormulas(formulaValues);
+function closeModal() {
+  document.getElementById("modalOverlay").classList.remove("active");
+}
 
-    sheetData.getRange(startRow, 10, numRows, 2).setNumberFormat('"Rp"#,##0');
+function handleFormSubmit(event) {
+  event.preventDefault();
 
-    var dataRange = sheetData.getRange(startRow, 1, numRows, 12);
-    dataRange.setBorder(true, true, true, true, true, true);
-    dataRange.setVerticalAlignment("middle");
-    dataRange.setBackground(null);
-    dataRange.setFontWeight("normal");
+  const imgGif = document.getElementById("statusGif");
+  const closeBtn = document.getElementById("loadingCloseBtn");
+  const textStatus = document.getElementById("statusText");
 
-    var endDataRow = startRow + numRows - 1;
-    var rowPemasukan = endDataRow + 1;
-    var rowPengeluaran = endDataRow + 2;
-    var rowReimburse = endDataRow + 3;
+  imgGif.src = "image/loading.gif";
+  closeBtn.style.display = "none";
+  textStatus.style.display = "none";
+  document.getElementById("loadingOverlay").style.display = "flex";
 
-    var summaryAreaFull = sheetData.getRange(rowPemasukan, 1, 3, 12);
-    summaryAreaFull.clearFormat();
+  const fileInput = document.getElementById("fileBukti").files[0];
+  const reader = new FileReader();
 
-    var summaryData = [
-      ["", "", "", "", "", "", "", "", "", "TOTAL PEMASUKAN", '=SUMIF(G' + startRow + ':G' + endDataRow + '; "PEMASUKAN"; K' + startRow + ':K' + endDataRow + ')', ""],
-      ["", "", "", "", "", "", "", "", "", "TOTAL PENGELUARAN", '=SUMIF(G' + startRow + ':G' + endDataRow + '; "PENGELUARAN"; K' + startRow + ':K' + endDataRow + ')', ""],
-      ["", "", "", "", "", "", "", "", "", "REIMBURSE", '=K' + rowPengeluaran + '-K' + rowPemasukan, ""]
-    ];
+  reader.onload = function (e) {
+    const base64File = e.target.result;
 
-    sheetData.getRange(rowPemasukan, 1, 3, 12).setValues(summaryData);
-    
-    sheetData.getRange(rowPemasukan, 10, 3, 1).setFontWeight("bold");
-    sheetData.getRange(rowPemasukan, 11, 3, 1).setFontWeight("bold").setNumberFormat('"Rp"#,##0');
+    const payload = {
+      project: selectedProjectValue,
+      pic: document.getElementById("inputNamaValue").value,
+      tanggal: document.getElementById("inputTanggal").value,
+      deskripsi: document.getElementById("inputDeskripsi").value,
+      kategori: document.getElementById("inputKategoriValue").value,
+      jenis: document.getElementById("inputJenisValue").value,
+      jumlah: document.getElementById("inputJumlah").value,
+      satuan: document.getElementById("inputSatuan").value,
+      hargaSatuan: document.getElementById("inputHargaSatuan").value,
+      fileName: fileInput.name,
+      fileData: base64File,
+    };
 
-    var summaryOuterBox = sheetData.getRange(rowPemasukan, 1, 3, 12);
-    summaryOuterBox.setBorder(true, true, true, true, false, true);
-    summaryOuterBox.setVerticalAlignment("middle");
-  }
+    fetch(WEB_APP_URL, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.result === "success") {
+          resetForm();
+          loadRanking();
 
-  var sheetName = sheetData.getName();
-  var lampiranName = sheetName.replace("SPJ", "Lampiran");
-  if (sheetName === "SPJ w3") lampiranName = "Lampiran w3";
-  
-  var sheetLampiran = ss.getSheetByName(lampiranName);
-  if (sheetLampiran) {
-    var maxRows = sheetLampiran.getMaxRows();
-    if (maxRows > 0) {
-      sheetLampiran.getRange(1, 1, maxRows, 5).clearContent();
-      sheetLampiran.getRange(1, 1, maxRows, 5).clearFormat();
-    }
-
-    if (numRows > 0) {
-      var urlsColM = sheetData.getRange(startRow, 13, numRows, 1).getValues();
-
-      for (var j = 0; j < numRows; j++) {
-        var noUrut = j + 1;
-        var directImgUrl = formatDirectDriveImage(urlsColM[j][0]);
-
-        var colIndex = ((noUrut - 1) % 5) + 1;
-        var rowIndex = (Math.floor((noUrut - 1) / 5) * 2) + 2;
-
-        sheetLampiran.setRowHeight(rowIndex, 395);
-
-        var cellNo = sheetLampiran.getRange(rowIndex - 1, colIndex);
-        cellNo.setValue(noUrut).setHorizontalAlignment("center").setVerticalAlignment("middle").setFontWeight("bold");
-
-        var cellImg = sheetLampiran.getRange(rowIndex, colIndex);
-        cellImg.setHorizontalAlignment("center").setVerticalAlignment("middle");
-        if (directImgUrl) {
-          cellImg.setFormula('=IMAGE("' + directImgUrl + '"; 1)');
+          imgGif.src = "image/kambing.gif";
+          textStatus.style.display = "block";
+          closeBtn.style.display = "block";
+        } else {
+          alert("Gagal menyimpan data: " + data.error);
+          document.getElementById("loadingOverlay").style.display = "none";
         }
+      })
+      .catch((err) => {
+        console.error(err);
+        alert("Terjadi kesalahan koneksi!");
+        document.getElementById("loadingOverlay").style.display = "none";
+      });
+  };
 
-        sheetLampiran.getRange(rowIndex - 1, colIndex, 2, 1).setBorder(true, true, true, true, true, true);
-      }
-    }
-  }
+  reader.readAsDataURL(fileInput);
 }
 
-// Fungsi doGet (Handle Leaderboard & Download PDF)
-function doGet(e) {
-  try {
-    var action = e.parameter.action;
-    var projectParam = e.parameter.project || "JC 3";
-    var spreadsheetId = "1KbUbnh_arBjCjeZ11EqIhDONZQ946vy5otk3XVilLDg";
-    var ss = SpreadsheetApp.openById(spreadsheetId);
-    
-    if (action === "downloadPdf") {
-      var exportUrl = "https://docs.google.com/spreadsheets/d/" + spreadsheetId + "/export?" +
-        "exportFormat=pdf&format=pdf&size=7&portrait=false&scale=4&printtitle=false&sheetnames=false&gridlines=true";    
-      
-      return HtmlService.createHtmlOutput(
-        "<script>" +
-        "window.location.href = '" + exportUrl + "';" +
-        "setTimeout(function(){ window.close(); }, 3000);" +
-        "</script>" +
-        "<p style='font-family:sans-serif; text-align:center; margin-top:50px;'>File Laporan Lengkap (SPJ + Lampiran) sedang didownload...</p>"
-      );
-    }
-
-    var targetSheetName = (projectParam === "JC 4") ? "SPJ JC 4" : "SPJ w3";
-    var sheetData = ss.getSheetByName(targetSheetName);
-    if (!sheetData) sheetData = ss.getSheets()[0];
-
-    var startRow = 8;
-    var lastRow = sheetData.getLastRow();
-    var totals = {};
-
-    if (lastRow >= startRow) {
-      var data = sheetData.getRange(startRow, 1, lastRow - startRow + 1, 12).getValues();
-      
-      for (var i = 0; i < data.length; i++) {
-        var row = data[i];
-        var deskripsi = row[3] ? row[3].toString().toUpperCase() : "";
-        if (deskripsi.indexOf("TOTAL") !== -1 || deskripsi.indexOf("SISA DANA") !== -1 || deskripsi.indexOf("REIMBURSE") !== -1) continue;
-
-        var jenis = row[6] ? row[6].toString().toUpperCase() : "";
-        var totalHarga = Number(row[10]) || 0;
-        var pic = row[11];
-
-        if (pic && pic.toString().trim() !== "" && jenis === "PENGELUARAN") {
-          pic = pic.toString().trim();
-          if (!totals[pic]) totals[pic] = 0;
-          totals[pic] += totalHarga;
-        }
-      }
-    }
-
-    var rankingArray = [];
-    for (var name in totals) {
-      rankingArray.push({ nama: name, total: totals[name] });
-    }
-    rankingArray.sort(function(a, b) { return b.total - a.total; });
-
-    return ContentService.createTextOutput(JSON.stringify({ result: "success", ranking: rankingArray })).setMimeType(ContentService.MimeType.JSON);
-
-  } catch (error) {
-    return ContentService.createTextOutput(JSON.stringify({ result: "error", error: error.toString() })).setMimeType(ContentService.MimeType.JSON);
-  }
+function tutupModalStatus() {
+  document.getElementById("loadingOverlay").style.display = "none";
+  closeModal();
 }
 
-// Fungsi doPost (Upload Data Baru & Foto ke Drive)
-function doPost(e) {
-  try {
-    var data = JSON.parse(e.postData.contents);
-    
-    var folderId = "1SFOM_zJUJA4HeZj_RH8WHa3Kkzy2h4ma";
-    var folder = DriveApp.getFolderById(folderId);
-    
-    var contentType = data.fileData.substring(5, data.fileData.indexOf(';base64'));
-    var bytes = Utilities.base64Decode(data.fileData.substr(data.fileData.indexOf('base64,') + 7));
-    var blob = Utilities.newBlob(bytes, contentType, data.fileName);
-    var file = folder.createFile(blob);
-    
-    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    var imageUrl = "https://lh3.googleusercontent.com/d/" + file.getId();
+function resetForm() {
+  document.getElementById("spjForm").reset();
+  document.getElementById("inputNamaValue").value = "";
+  document.getElementById("inputKategoriValue").value = "";
+  document.getElementById("inputJenisValue").value = "";
+  document.getElementById("selectedNama").innerText = "NAMA";
+  document.getElementById("selectedKategori").innerText = "KATEGORI";
+  document.getElementById("selectedJenis").innerText =
+    "PENGELUARAN / PEMASUKAN";
+  document.getElementById("uploadLabel").classList.remove("btn-green");
+  document.getElementById("uploadLabel").classList.add("btn-red");
+  document.getElementById("uploadText").innerText = "UNGGAH BUKTI";
+  checkFormStatus();
+}
 
-    var ss = SpreadsheetApp.openById("1KbUbnh_arBjCjeZ11EqIhDONZQ946vy5otk3XVilLDg");
-    var targetSheetName = (data.project === "JC 4") ? "SPJ JC 4" : "SPJ w3";
-    var sheetData = ss.getSheetByName(targetSheetName);
-    if (!sheetData) sheetData = ss.getSheets()[0];
-    
-    var startRow = 8;
-    var lastRow = sheetData.getLastRow();
+// --- FUNGSI MODAL PIN DOWNLOAD PDF ---
+const KODE_PIN_RAHASIA = "2026"; // PIN rahasia
 
-    if (lastRow >= startRow) {
-      for (var r = lastRow; r >= startRow; r--) {
-        var valJ = sheetData.getRange(r, 10).getValue().toString().toUpperCase();
-        var valK = sheetData.getRange(r, 11).getValue().toString().toUpperCase();
-        if (valJ.indexOf("TOTAL") !== -1 || valJ.indexOf("SISA DANA") !== -1 || valJ.indexOf("REIMBURSE") !== -1 ||
-            valK.indexOf("TOTAL") !== -1 || valK.indexOf("SISA DANA") !== -1 || valK.indexOf("REIMBURSE") !== -1) {
-          sheetData.deleteRow(r);
-        }
-      }
-    }
+function bukaModalPin() {
+  document.getElementById("modalPinOverlay").style.display = "flex";
+  document.getElementById("inputPinRahasia").value = "";
+  document.getElementById("inputPinRahasia").focus();
+}
 
-    var currentLastRow = sheetData.getLastRow();
-    var targetRow = (currentLastRow < startRow) ? startRow : currentLastRow + 1;
+function tutupModalPin() {
+  document.getElementById("modalPinOverlay").style.display = "none";
+}
 
-    var dateParts = data.tanggal.split("-");
-    var tglObject = (dateParts[0].length === 4) 
-      ? new Date(Number(dateParts[0]), Number(dateParts[1]) - 1, Number(dateParts[2]))
-      : new Date(Number(dateParts[2]), Number(dateParts[1]) - 1, Number(dateParts[0]));
+function verifikasiPinDanDownload() {
+  const pinInput = document.getElementById("inputPinRahasia").value;
 
-    sheetData.getRange(targetRow, 2).setValue(tglObject).setNumberFormat("dd-mm-yyyy");
-    sheetData.getRange(targetRow, 4).setValue(data.deskripsi);
-    sheetData.getRange(targetRow, 5).setValue(data.project);
-    sheetData.getRange(targetRow, 6).setValue(data.kategori);
-    sheetData.getRange(targetRow, 7).setValue(data.jenis);
-    sheetData.getRange(targetRow, 8).setValue(Number(data.jumlah));
-    sheetData.getRange(targetRow, 9).setValue(data.satuan);
-    sheetData.getRange(targetRow, 10).setValue(Number(data.hargaSatuan));
-    sheetData.getRange(targetRow, 11).setFormula("=H" + targetRow + "*J" + targetRow);
-    sheetData.getRange(targetRow, 12).setValue(data.pic);
-    sheetData.getRange(targetRow, 13).setValue(imageUrl);
-
-    var updatedLastRow = sheetData.getLastRow();
-    var numRows = updatedLastRow - startRow + 1;
-    if (numRows > 0) {
-      var fullRange = sheetData.getRange(startRow, 1, numRows, 13);
-      fullRange.sort({column: 2, ascending: true});
-    }
-
-    rapikanDanSusunLampiran(ss, sheetData);
-
-    return ContentService.createTextOutput(JSON.stringify({ result: "success", message: "Data & Lampiran Berhasil Disusun!" })).setMimeType(ContentService.MimeType.JSON);
-
-  } catch (error) {
-    return ContentService.createTextOutput(JSON.stringify({ result: "error", error: error.toString() })).setMimeType(ContentService.MimeType.JSON);
+  if (pinInput !== KODE_PIN_RAHASIA) {
+    alert("Kode PIN salah! Akses download ditolak.");
+    return;
   }
+
+  tutupModalPin();
+  window.open(
+    WEB_APP_URL +
+      "?action=downloadPdf&project=" +
+      encodeURIComponent(selectedProjectValue),
+    "_blank",
+  );
 }
