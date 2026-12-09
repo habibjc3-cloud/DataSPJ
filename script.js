@@ -19,11 +19,9 @@ function selectProject(label) {
   document.getElementById("dropdownMenu").classList.remove("show");
   selectedProjectValue = label;
 
-  // Reset pilihan nama setiap kali project diganti
   document.getElementById("selectedNama").innerText = "NAMA";
   document.getElementById("inputNamaValue").value = "";
 
-  // Generate opsi nama sesuai project
   populateNamaDropdown(label);
 
   const btnLanjut = document.getElementById("btnLanjut");
@@ -86,15 +84,22 @@ function selectJenis(jenis) {
   checkFormStatus();
 }
 
+function parseDesimal(nilai) {
+  if (!nilai) return 0;
+  return parseFloat(nilai.toString().replace(",", ".")) || 0;
+}
+
 function hitungTotal() {
-  const jumlah = parseFloat(document.getElementById("inputJumlah").value) || 0;
-  const hargaSatuan =
-    parseFloat(document.getElementById("inputHargaSatuan").value) || 0;
+  const jumlah = parseDesimal(document.getElementById("inputJumlah").value);
+  const hargaSatuan = parseDesimal(
+    document.getElementById("inputHargaSatuan").value,
+  );
   const total = jumlah * hargaSatuan;
 
   const totalInput = document.getElementById("inputTotalHarga");
   if (total > 0) {
-    totalInput.value = "Rp " + total.toLocaleString("id-ID");
+    totalInput.value =
+      "Rp " + total.toLocaleString("id-ID", { maximumFractionDigits: 2 });
   } else {
     totalInput.value = "";
   }
@@ -122,6 +127,9 @@ function checkFormStatus() {
   const tanggal = document.getElementById("inputTanggal")
     ? document.getElementById("inputTanggal").value
     : "";
+  const jam = document.getElementById("inputJam")
+    ? document.getElementById("inputJam").value
+    : "";
   const deskripsi = document.getElementById("inputDeskripsi").value.trim();
   const kategori = document.getElementById("inputKategoriValue").value;
   const jenis = document.getElementById("inputJenisValue").value;
@@ -135,6 +143,7 @@ function checkFormStatus() {
   if (
     nama &&
     tanggal &&
+    jam &&
     deskripsi &&
     kategori &&
     jenis &&
@@ -198,10 +207,17 @@ function loadRanking() {
 
 function openModal() {
   document.getElementById("modalOverlay").classList.add("active");
+  const now = new Date();
   const tglInput = document.getElementById("inputTanggal");
   if (tglInput && !tglInput.value) {
-    const today = new Date().toISOString().split("T")[0];
+    const today = now.toISOString().split("T")[0];
     tglInput.value = today;
+  }
+  const jamInput = document.getElementById("inputJam");
+  if (jamInput && !jamInput.value) {
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    jamInput.value = hh + ":" + mm;
   }
   checkFormStatus();
   loadRanking();
@@ -233,12 +249,15 @@ function handleFormSubmit(event) {
       project: selectedProjectValue,
       pic: document.getElementById("inputNamaValue").value,
       tanggal: document.getElementById("inputTanggal").value,
+      jam: document.getElementById("inputJam").value,
       deskripsi: document.getElementById("inputDeskripsi").value,
       kategori: document.getElementById("inputKategoriValue").value,
       jenis: document.getElementById("inputJenisValue").value,
-      jumlah: document.getElementById("inputJumlah").value,
+      jumlah: parseDesimal(document.getElementById("inputJumlah").value),
       satuan: document.getElementById("inputSatuan").value,
-      hargaSatuan: document.getElementById("inputHargaSatuan").value,
+      hargaSatuan: parseDesimal(
+        document.getElementById("inputHargaSatuan").value,
+      ),
       fileName: fileInput.name,
       fileData: base64File,
     };

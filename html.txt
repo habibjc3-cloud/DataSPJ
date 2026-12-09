@@ -52,7 +52,7 @@
       <div class="modal-container">
         <!-- Panel Kiri: Form DATA -->
         <div class="modal-panel panel-data">
-          <button class="close-btn" onclick="closeModal()">&times;</button>
+          <button class="close-btn" onclick="closeModal()">×</button>
           <h2 class="panel-title">DATA</h2>
 
           <form id="spjForm" onsubmit="handleFormSubmit(event)">
@@ -91,6 +91,56 @@
                 id="inputDeskripsi"
                 placeholder="DESKRIPSI/KETERANGAN"
                 oninput="checkFormStatus()"
+                required
+              />
+            </div>
+
+            <!-- Custom Dropdown KATEGORI -->
+            <div class="form-group">
+              <div class="custom-dropdown-modal" id="dropdownKategoriContainer">
+                <div
+                  class="dropdown-button-modal"
+                  onclick="toggleKategoriDropdown()"
+                >
+                  <span id="selectedKategori">KATEGORI</span>
+                </div>
+                <div class="dropdown-menu-modal" id="dropdownKategoriMenu">
+                  <div
+                    class="dropdown-item-modal"
+                    onclick="selectKategori('Konsumsi')"
+                  >
+                    Konsumsi
+                  </div>
+                  <div
+                    class="dropdown-item-modal"
+                    onclick="selectKategori('Transportasi')"
+                  >
+                    Transportasi
+                  </div>
+                  <div
+                    class="dropdown-item-modal"
+                    onclick="selectKategori('Akomodasi')"
+                  >
+                    Akomodasi
+                  </div>
+                  <div
+                    class="dropdown-item-modal"
+                    onclick="selectKategori('Operasional Kantor/Mes')"
+                  >
+                    Operasional Kantor/Mes
+                  </div>
+                  <div
+                    class="dropdown-item-modal"
+                    onclick="selectKategori('Lainnya')"
+                  >
+                    Lainnya
+                  </div>
+                </div>
+              </div>
+              <input
+                type="hidden"
+                id="inputKategoriValue"
+                name="kategori"
                 required
               />
             </div>
@@ -213,7 +263,7 @@
               Daftar rekap/ranking akan muncul di sini.
             </p>
           </div>
-          <!-- Tombol Download Excel Merah -->
+          <!-- Tombol Download PDF Merah -->
           <button class="btn-download-excel" onclick="bukaModalPin()">
             DOWNLOAD PDF
           </button>
@@ -230,7 +280,7 @@
           id="loadingCloseBtn"
           onclick="tutupModalStatus()"
         >
-          &times;
+          ×
         </button>
 
         <!-- Gambar GIF di dalam folder image/ -->
@@ -252,7 +302,7 @@
     <div class="modal-pin-overlay" id="modalPinOverlay">
       <div class="modal-pin-box">
         <h3>Masukkan PIN Akses</h3>
-        <p>Masukkan kode PIN rahasia untuk mendownload laporan Excel.</p>
+        <p>Masukkan kode PIN rahasia untuk mendownload laporan PDF.</p>
         <input
           type="password"
           id="inputPinRahasia"
@@ -272,7 +322,7 @@
     <footer class="footer-banner">
       <div class="footer-content">
         <span>HABIB</span>
-        <span class="copyright-icon">&copy;</span>
+        <span class="copyright-icon">©</span>
         <span>2026</span>
       </div>
     </footer>

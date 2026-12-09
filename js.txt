@@ -62,6 +62,18 @@ function selectNama(nama) {
   checkFormStatus();
 }
 
+function toggleKategoriDropdown() {
+  const menu = document.getElementById("dropdownKategoriMenu");
+  menu.classList.toggle("show");
+}
+
+function selectKategori(kategori) {
+  document.getElementById("selectedKategori").innerText = kategori;
+  document.getElementById("inputKategoriValue").value = kategori;
+  document.getElementById("dropdownKategoriMenu").classList.remove("show");
+  checkFormStatus();
+}
+
 function toggleJenisDropdown() {
   const menu = document.getElementById("dropdownJenisMenu");
   menu.classList.toggle("show");
@@ -111,6 +123,7 @@ function checkFormStatus() {
     ? document.getElementById("inputTanggal").value
     : "";
   const deskripsi = document.getElementById("inputDeskripsi").value.trim();
+  const kategori = document.getElementById("inputKategoriValue").value;
   const jenis = document.getElementById("inputJenisValue").value;
   const jumlah = document.getElementById("inputJumlah").value;
   const satuan = document.getElementById("inputSatuan").value.trim();
@@ -123,6 +136,7 @@ function checkFormStatus() {
     nama &&
     tanggal &&
     deskripsi &&
+    kategori &&
     jenis &&
     jumlah &&
     satuan &&
@@ -200,7 +214,6 @@ function closeModal() {
 function handleFormSubmit(event) {
   event.preventDefault();
 
-  // 1. Reset tampilan overlay ke mode "LOADING"
   const imgGif = document.getElementById("statusGif");
   const closeBtn = document.getElementById("loadingCloseBtn");
   const textStatus = document.getElementById("statusText");
@@ -221,6 +234,7 @@ function handleFormSubmit(event) {
       pic: document.getElementById("inputNamaValue").value,
       tanggal: document.getElementById("inputTanggal").value,
       deskripsi: document.getElementById("inputDeskripsi").value,
+      kategori: document.getElementById("inputKategoriValue").value,
       jenis: document.getElementById("inputJenisValue").value,
       jumlah: document.getElementById("inputJumlah").value,
       satuan: document.getElementById("inputSatuan").value,
@@ -239,7 +253,6 @@ function handleFormSubmit(event) {
           resetForm();
           loadRanking();
 
-          // 2. Saat sukses, GANTI GIF jadi okee.gif, munculkan tulisan "SELESAI!" & tombol X
           imgGif.src = "image/kambing.gif";
           textStatus.style.display = "block";
           closeBtn.style.display = "block";
@@ -260,14 +273,16 @@ function handleFormSubmit(event) {
 
 function tutupModalStatus() {
   document.getElementById("loadingOverlay").style.display = "none";
-  closeModal(); // Otomatis menutup juga form modal data
+  closeModal();
 }
 
 function resetForm() {
   document.getElementById("spjForm").reset();
   document.getElementById("inputNamaValue").value = "";
+  document.getElementById("inputKategoriValue").value = "";
   document.getElementById("inputJenisValue").value = "";
   document.getElementById("selectedNama").innerText = "NAMA";
+  document.getElementById("selectedKategori").innerText = "KATEGORI";
   document.getElementById("selectedJenis").innerText =
     "PENGELUARAN / PEMASUKAN";
   document.getElementById("uploadLabel").classList.remove("btn-green");

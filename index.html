@@ -45,7 +45,6 @@
         LANJUT
       </button>
     </div>
-    <!-- Penutup .main-container -->
 
     <!-- Modal Pop-Up Data & Ranking -->
     <div class="modal-overlay" id="modalOverlay">
@@ -65,22 +64,31 @@
                 >
                   <span id="selectedNama">NAMA</span>
                 </div>
-                <div class="dropdown-menu-modal" id="dropdownNamaMenu">
-                  <!-- Diisi otomatis oleh JavaScript -->
-                </div>
+                <div class="dropdown-menu-modal" id="dropdownNamaMenu"></div>
               </div>
               <input type="hidden" id="inputNamaValue" name="nama" required />
             </div>
 
-            <!-- Input TANGGAL NOTA -->
-            <div class="form-group">
-              <input
-                type="date"
-                class="form-input"
-                id="inputTanggal"
-                onchange="checkFormStatus()"
-                required
-              />
+            <!-- Grid 2 Kolom: TANGGAL NOTA & JAM -->
+            <div class="form-row">
+              <div class="form-group col-6">
+                <input
+                  type="date"
+                  class="form-input"
+                  id="inputTanggal"
+                  onchange="checkFormStatus()"
+                  required
+                />
+              </div>
+              <div class="form-group col-6">
+                <input
+                  type="time"
+                  class="form-input"
+                  id="inputJam"
+                  onchange="checkFormStatus()"
+                  required
+                />
+              </div>
             </div>
 
             <!-- Input DESKRIPSI/KETERANGAN -->
@@ -177,6 +185,8 @@
               <div class="form-group col-6">
                 <input
                   type="number"
+                  step="any"
+                  inputmode="decimal"
                   class="form-input"
                   id="inputJumlah"
                   placeholder="JUMLAH"
@@ -204,6 +214,8 @@
               <div class="form-group col-6">
                 <input
                   type="number"
+                  step="any"
+                  inputmode="decimal"
                   class="form-input"
                   id="inputHargaSatuan"
                   placeholder="HARGA SATUAN"
@@ -255,7 +267,7 @@
           </form>
         </div>
 
-        <!-- Panel Kanan: RANKING & TOMBOL DOWNLOAD EXCEL -->
+        <!-- Panel Kanan: RANKING & TOMBOL DOWNLOAD PDF -->
         <div class="modal-panel panel-ranking">
           <h2 class="panel-title">RANKING</h2>
           <div class="ranking-content">
@@ -263,7 +275,6 @@
               Daftar rekap/ranking akan muncul di sini.
             </p>
           </div>
-          <!-- Tombol Download PDF Merah -->
           <button class="btn-download-excel" onclick="bukaModalPin()">
             DOWNLOAD PDF
           </button>
@@ -274,7 +285,6 @@
     <!-- MODAL STATUS SUBMIT (LOADING & SELESAI) -->
     <div class="loading-overlay" id="loadingOverlay">
       <div class="loading-box">
-        <!-- Tombol X untuk menutup ketika status SELESAI -->
         <button
           class="loading-close-btn"
           id="loadingCloseBtn"
@@ -282,16 +292,12 @@
         >
           ×
         </button>
-
-        <!-- Gambar GIF di dalam folder image/ -->
         <img
           src="image/loading.gif"
           alt="Status GIF"
           class="loading-gif"
           id="statusGif"
         />
-
-        <!-- Teks Status bawah -->
         <p class="status-text" id="statusText" style="display: none">
           SELESAI!
         </p>
