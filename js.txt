@@ -1,5 +1,5 @@
 const WEB_APP_URL =
-  "https://script.google.com/macros/s/AKfycbzc37xjEXFoWqJ4nM5hiUt5Rv4KJSFI__WPvHC00NPWlFusnyd3ipD-hkwy7cP3K1HV/exec";
+  "https://script.google.com/macros/s/AKfycbxndVfWvRYZVYOaoqYPEKQbXg2sdMzDaU1HnSW7ivqoMBRSZgBL8NXzmUN0sSJG_uJD/exec";
 
 // Daftar nama berdasarkan Project
 const projectNames = {
@@ -97,11 +97,13 @@ function hitungTotal() {
   const total = jumlah * hargaSatuan;
 
   const totalInput = document.getElementById("inputTotalHarga");
-  if (total > 0) {
-    totalInput.value =
-      "Rp " + total.toLocaleString("id-ID", { maximumFractionDigits: 2 });
-  } else {
-    totalInput.value = "";
+  if (totalInput) {
+    if (total > 0) {
+      totalInput.value =
+        "Rp " + total.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+    } else {
+      totalInput.value = "";
+    }
   }
 }
 
@@ -210,14 +212,16 @@ function openModal() {
   const now = new Date();
   const tglInput = document.getElementById("inputTanggal");
   if (tglInput && !tglInput.value) {
-    const today = now.toISOString().split("T")[0];
-    tglInput.value = today;
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    tglInput.value = yyyy + "-" + mm + "-" + dd;
   }
   const jamInput = document.getElementById("inputJam");
   if (jamInput && !jamInput.value) {
     const hh = String(now.getHours()).padStart(2, "0");
-    const mm = String(now.getMinutes()).padStart(2, "0");
-    jamInput.value = hh + ":" + mm;
+    const min = String(now.getMinutes()).padStart(2, "0");
+    jamInput.value = hh + ":" + min;
   }
   checkFormStatus();
   loadRanking();
@@ -230,6 +234,19 @@ function closeModal() {
 function handleFormSubmit(event) {
   event.preventDefault();
 
+  if (!selectedProjectValue) {
+    alert("Project belum dipilih!");
+    return;
+  }
+
+  const fileInputEl = document.getElementById("fileBukti");
+  const fileInput =
+    fileInputEl && fileInputEl.files ? fileInputEl.files[0] : null;
+  if (!fileInput) {
+    alert("Silakan unggah bukti terlebih dahulu!");
+    return;
+  }
+
   const imgGif = document.getElementById("statusGif");
   const closeBtn = document.getElementById("loadingCloseBtn");
   const textStatus = document.getElementById("statusText");
@@ -239,7 +256,6 @@ function handleFormSubmit(event) {
   textStatus.style.display = "none";
   document.getElementById("loadingOverlay").style.display = "flex";
 
-  const fileInput = document.getElementById("fileBukti").files[0];
   const reader = new FileReader();
 
   reader.onload = function (e) {
@@ -249,7 +265,9 @@ function handleFormSubmit(event) {
       project: selectedProjectValue,
       pic: document.getElementById("inputNamaValue").value,
       tanggal: document.getElementById("inputTanggal").value,
-      jam: document.getElementById("inputJam").value,
+      jam: document.getElementById("inputJam")
+        ? document.getElementById("inputJam").value
+        : "",
       deskripsi: document.getElementById("inputDeskripsi").value,
       kategori: document.getElementById("inputKategoriValue").value,
       jenis: document.getElementById("inputJenisValue").value,
@@ -276,7 +294,7 @@ function handleFormSubmit(event) {
           textStatus.style.display = "block";
           closeBtn.style.display = "block";
         } else {
-          alert("Gagal menyimpan data: " + data.error);
+          alert("Gagal menyimpan data: " + (data.error || "Unknown error"));
           document.getElementById("loadingOverlay").style.display = "none";
         }
       })
@@ -300,6 +318,15 @@ function resetForm() {
   document.getElementById("inputNamaValue").value = "";
   document.getElementById("inputKategoriValue").value = "";
   document.getElementById("inputJenisValue").value = "";
+  if (document.getElementById("inputTanggal")) {
+    document.getElementById("inputTanggal").value = "";
+  }
+  if (document.getElementById("inputJam")) {
+    document.getElementById("inputJam").value = "";
+  }
+  if (document.getElementById("inputTotalHarga")) {
+    document.getElementById("inputTotalHarga").value = "";
+  }
   document.getElementById("selectedNama").innerText = "NAMA";
   document.getElementById("selectedKategori").innerText = "KATEGORI";
   document.getElementById("selectedJenis").innerText =

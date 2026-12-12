@@ -3,7 +3,15 @@ const WEB_APP_URL =
 
 // Daftar nama berdasarkan Project
 const projectNames = {
-  "JC 3": ["Habib", "Raditya", "Nur Abdi", "Gita", "Fahrul"],
+  "JC 3": [
+    "Habib",
+    "Raditya",
+    "Nur Abdi",
+    "Gita",
+    "Fahrul",
+    "Rizki Tri",
+    "Syahid",
+  ],
   "JC 4": ["Fakhri", "Roni"],
 };
 
@@ -234,6 +242,11 @@ function closeModal() {
 function handleFormSubmit(event) {
   event.preventDefault();
 
+  if (!selectedProjectValue) {
+    alert("Project belum dipilih!");
+    return;
+  }
+
   const fileInputEl = document.getElementById("fileBukti");
   const fileInput =
     fileInputEl && fileInputEl.files ? fileInputEl.files[0] : null;
@@ -289,7 +302,7 @@ function handleFormSubmit(event) {
           textStatus.style.display = "block";
           closeBtn.style.display = "block";
         } else {
-          alert("Gagal menyimpan data: " + data.error);
+          alert("Gagal menyimpan data: " + (data.error || "Unknown error"));
           document.getElementById("loadingOverlay").style.display = "none";
         }
       })
@@ -313,6 +326,9 @@ function resetForm() {
   document.getElementById("inputNamaValue").value = "";
   document.getElementById("inputKategoriValue").value = "";
   document.getElementById("inputJenisValue").value = "";
+  if (document.getElementById("inputTanggal")) {
+    document.getElementById("inputTanggal").value = "";
+  }
   if (document.getElementById("inputJam")) {
     document.getElementById("inputJam").value = "";
   }
