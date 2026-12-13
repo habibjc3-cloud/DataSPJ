@@ -1,5 +1,14 @@
-const WEB_APP_URL =
-  "https://script.google.com/macros/s/AKfycbxndVfWvRYZVYOaoqYPEKQbXg2sdMzDaU1HnSW7ivqoMBRSZgBL8NXzmUN0sSJG_uJD/exec";
+// URL Web App terpisah per Project (JC 3 lama tetap utuh)
+const WEB_APP_URLS = {
+  "JC 3":
+    "https://script.google.com/macros/s/AKfycbxndVfWvRYZVYOaoqYPEKQbXg2sdMzDaU1HnSW7ivqoMBRSZgBL8NXzmUN0sSJG_uJD/exec",
+  "Job Simenggaris":
+    "https://script.google.com/macros/s/AKfycbx2bcwUcEy7f7qV4v0sNGa1BD66wkulsqlDUclMdesj1kKtAlUGctnn3iqbNVcFuA6QIA/exec",
+};
+
+function getWebAppUrl(project) {
+  return WEB_APP_URLS[project] || WEB_APP_URLS["JC 3"];
+}
 
 // Daftar nama berdasarkan Project
 const projectNames = {
@@ -12,7 +21,7 @@ const projectNames = {
     "Rizki Tri",
     "Syahid",
   ],
-  "JC 4": ["Fakhri", "Roni"],
+  "Job Simenggaris": ["Sigit", "Habib"],
 };
 
 let selectedProjectValue = "";
@@ -178,7 +187,9 @@ function loadRanking() {
 
   container.innerHTML = "<p class='ranking-placeholder'>Memuat ranking...</p>";
 
-  fetch(WEB_APP_URL + "?project=" + encodeURIComponent(selectedProjectValue))
+  const targetUrl = getWebAppUrl(selectedProjectValue);
+
+  fetch(targetUrl + "?project=" + encodeURIComponent(selectedProjectValue))
     .then((res) => res.json())
     .then((data) => {
       if (
@@ -288,7 +299,9 @@ function handleFormSubmit(event) {
       fileData: base64File,
     };
 
-    fetch(WEB_APP_URL, {
+    const targetUrl = getWebAppUrl(selectedProjectValue);
+
+    fetch(targetUrl, {
       method: "POST",
       body: JSON.stringify(payload),
     })
@@ -367,8 +380,9 @@ function verifikasiPinDanDownload() {
   }
 
   tutupModalPin();
+  const targetUrl = getWebAppUrl(selectedProjectValue);
   window.open(
-    WEB_APP_URL +
+    targetUrl +
       "?action=downloadPdf&project=" +
       encodeURIComponent(selectedProjectValue),
     "_blank",

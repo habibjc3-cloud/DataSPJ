@@ -3,7 +3,15 @@ const WEB_APP_URL =
 
 // Daftar nama berdasarkan Project
 const projectNames = {
-  "JC 3": ["Habib", "Raditya", "Nur Abdi", "Gita", "Fahrul"],
+  "JC 3": [
+    "Habib",
+    "Raditya",
+    "Nur Abdi",
+    "Gita",
+    "Fahrul",
+    "Rizki Tri",
+    "Syahid",
+  ],
   "JC 4": ["Fakhri", "Roni"],
 };
 
